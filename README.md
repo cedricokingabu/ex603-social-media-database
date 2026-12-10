@@ -22,6 +22,7 @@ This is a project of a social media database handling  post creation , rating an
 6. [Usage](#usage)
 7. [Sample Queries](#sample-queries)
 8. [Unit 4 Query Catalogue](#unit-4-query-catalogue)
+9. [Unit 6 Engagement Analytics](#unit-6-engagement-analytics)
 
 ---
 
@@ -579,3 +580,46 @@ FROM post_performance
 WHERE event_count >= 18;
 
 ```
+
+## Unit 6 Engagement Analytics
+
+In this unit, a **producer** is a post, an **event** is a recorded like, and the **actor** is the user who liked the post. The engagement metric is dwell time in milliseconds.
+
+### Before running the queries
+
+The scripts use unqualified table names and expect the following analytics columns. Select the schema containing these tables or compatible views before running the scripts. The installation DDL above uses different identifiers and stores viewing time separately in `dwell_ms`. Running that DDL alone will not supply the event-level dwell time these queries require.
+
+| Table | Columns used by Unit 6 |
+|---|---|
+| `likes` | `like_id`, `post_id`, `user_id`, `liked_at`, `dwell_ms` |
+| `posts` | `post_id`, `post_title` |
+| `users` | `user_id`, `user_name` |
+
+### 6.1 Compare like events and rank posts
+
+[Q6_1.sql](Q6_1.sql) answers three questions:
+
+- **How unusual was this event?** `AVG(dwell_ms) OVER (PARTITION BY post_id)` places the post average beside each like. Subtracting the average from the event's dwell time gives a signed difference in milliseconds. The companion `GROUP BY` query returns one row per post with likes and shows its average and event count.
+- **Which posts received the most likes?** The leaderboard includes posts with zero likes. For counts of 10, 10, and 8, `RANK()` returns 1, 1, 3 and `DENSE_RANK()` returns 1, 1, 2. `ROW_NUMBER()` assigns separate positions, using post ID to break ties. The proposed *Top Posts This Week* feature would use `RANK()` to give tied posts equal standing. The supplied query counts likes across the full dataset.
+- **Which posts fall in the highest-volume band?** `NTILE(4)` splits posts ordered by like count into four bands as evenly as possible. Band 1 contains the highest counts. The output flags equal counts that cross a band boundary.
+
+### 6.2 Track changes between events
+
+| Report in [Q6_2.sql](Q6_2.sql) | How to read it |
+|---|---|
+| Neighboring events | For post 3, `LAG` and `LEAD` show the previous and next dwell times. A positive delta means dwell time increased since the preceding like. The first event has no previous value and the last has no next value. Change the post ID to inspect another post. |
+| Platform progress | A running sum tracks cumulative dwell time against a target of 1,000,000 ms. A moving average smooths the current event and up to six preceding events. Both windows order likes by timestamp, then by like ID to resolve ties. |
+| Gaps in recorded likes | The query lists intervals of at least seven days between consecutive likes on the same post. Check collection coverage and delayed records before attributing a gap to a pause in engagement. |
+
+### 6.3 Build engagement reports
+
+[Q6_3.sql](Q6_3.sql) produces two reports:
+
+1. **Top three events per post.** Each post contributes up to three likes, ordered by dwell time from highest to lowest, with missing values last. Timestamp and like ID break ties. `FIRST_VALUE` places the post's best dwell time alongside each selected event.
+2. **Month-over-month engagement.** A calendar spans the first through last recorded like month. Each row compares the month's like count and average dwell time with the preceding calendar month. Months with no recorded likes receive a zero count, a `NULL` average and a missing-month flag. Percentage change is `NULL` when the prior value is missing or zero.
+
+The [Unit 6 analysis notes](unit6.md) explain the choice of a seven-event smoothing window and a three-item leaderboard. For a sharp monthly change, first check data coverage, then compare engagement per active user or post to see whether a change in the active population explains it.
+
+### 6.4 Finding for leadership
+
+**The failure trend remains undetermined.** The Unit 6 reports measure recorded likes and dwell time. Neither metric identifies a failed operation. Unit 4 counted flagged reactions as failures for its own analysis. Before reporting a failure trend to leadership, confirm which outcome represents an operational failure and whether it was recorded consistently across the months being compared. See the [closing memo](unit6-finding.md).
