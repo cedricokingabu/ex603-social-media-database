@@ -23,6 +23,7 @@ This is a project of a social media database handling  post creation , rating an
 7. [Sample Queries](#sample-queries)
 8. [Unit 4 Query Catalogue](#unit-4-query-catalogue)
 9. [Unit 6 Engagement Analytics](#unit-6-engagement-analytics)
+10. [Video of queries demonstration](#Video-of-queries-demonstration)
 
 ---
 
@@ -623,3 +624,10 @@ The [Unit 6 analysis notes](unit6.md) explain the choice of a seven-event smooth
 ### 6.4 Finding for leadership
 
 **The failure trend remains undetermined.** The Unit 6 reports measure recorded likes and dwell time. Neither metric identifies a failed operation. Unit 4 counted flagged reactions as failures for its own analysis. Before reporting a failure trend to leadership, confirm which outcome represents an operational failure and whether it was recorded consistently across the months being compared. See the [closing memo](unit6-finding.md).
+
+
+## Video of queries demonstration
+ This link will take you the video produced for the unit6 demonstration: https://bostonu.zoom.us/rec/share/-KzzH0g5mXWl-GLUezrb27Fiz0tq4n3vkZkW_fWsWN0pi_TfpsIvyAHjrXbWfspS.hfSi9xzSEUU1NdYo?startTime=1796933070000
+
+Passcode: &#oz&5=L
+
